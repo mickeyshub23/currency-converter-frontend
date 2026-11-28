@@ -4,6 +4,7 @@ import api, { getToken, setToken, clearToken, setUser } from '../api';
 const AuthContext = createContext(null);
 
 const TEMP_TOKEN_KEY = 'temp_token';
+const EMAIL_KEY = 'auth_email';
 const USER_KEY = 'auth_user';
 
 export function AuthProvider({ children }) {
@@ -21,9 +22,10 @@ export function AuthProvider({ children }) {
   const isAdmin = user?.role === 'admin' || user?.role === 'staff';
 
   const loginStep1 = useCallback(async (email, password) => {
-    const { data } = await api.post('/api/login', { email, password });
+    const { data } = await api.post('/api/auth/login', { email, password });
     if (!data.tempToken) throw new Error('Unexpected server response');
     localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
+    localStorage.setItem(EMAIL_KEY, email);
     return data.tempToken;
   }, []);
 
@@ -31,34 +33,25 @@ export function AuthProvider({ children }) {
     const { data } = await api.post('/api/register', { name, email, password });
     if (!data.tempToken) throw new Error('Unexpected server response');
     localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
+    localStorage.setItem(EMAIL_KEY, email);
     return data.tempToken;
-  }, []);
-
-  const registerVerify = useCallback(async (otp) => {
-    const tempToken = localStorage.getItem(TEMP_TOKEN_KEY);
-    if (!tempToken) throw new Error('Session expired. Please register again.');
-    const { data } = await api.post('/api/register/verify', { tempToken, otp });
-    localStorage.removeItem(TEMP_TOKEN_KEY);
-    if (data.accessToken) {
-      setToken(data.accessToken);
-      setAccessToken(data.accessToken);
-      setUser(data.user || null);
-    }
-    return data;
   }, []);
 
   const adminLoginStep1 = useCallback(async (email, password) => {
     const { data } = await api.post('/api/admin/login', { email, password });
     if (!data.tempToken) throw new Error('Unexpected server response');
     localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
+    localStorage.setItem(EMAIL_KEY, email);
     return data.tempToken;
   }, []);
 
   const verifyOtp = useCallback(async (otp, isAdminLogin) => {
     const tempToken = localStorage.getItem(TEMP_TOKEN_KEY);
+    const email = localStorage.getItem(EMAIL_KEY);
     if (!tempToken) throw new Error('Session expired. Please log in again.');
-    const endpoint = isAdminLogin ? '/api/admin/verify-otp' : '/api/verify-otp';
-    const { data } = await api.post(endpoint, { tempToken, otp });
+    const endpoint = isAdminLogin ? '/api/admin/verify-otp' : '/api/auth/verify-code';
+    const payload = isAdminLogin ? { tempToken, otp } : { email, code: otp };
+    const { data } = await api.post(endpoint, payload);
     const token = data.accessToken;
     if (!token) throw new Error('Unexpected server response');
     localStorage.removeItem(TEMP_TOKEN_KEY);
@@ -70,8 +63,9 @@ export function AuthProvider({ children }) {
 
   const resendOtp = useCallback(async () => {
     const tempToken = localStorage.getItem(TEMP_TOKEN_KEY);
-    if (!tempToken) throw new Error('Session expired. Please log in again.');
-    const { data } = await api.post('/api/resend-otp', { tempToken });
+    const email = localStorage.getItem(EMAIL_KEY);
+    if (!tempToken || !email) throw new Error('Session expired. Please log in again.');
+    const { data } = await api.post('/api/auth/resend-code', { email });
     return data;
   }, []);
 
@@ -91,10 +85,9 @@ export function AuthProvider({ children }) {
     adminLoginStep1,
     registerStep1,
     verifyOtp,
-    registerVerify,
     resendOtp,
     logout,
-  }), [user, isAuthenticated, isAdmin, loginStep1, adminLoginStep1, registerStep1, verifyOtp, registerVerify, resendOtp, logout]);
+  }), [user, isAuthenticated, isAdmin, loginStep1, adminLoginStep1, registerStep1, verifyOtp, resendOtp, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

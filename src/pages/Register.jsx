@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Register() {
-  const { registerStep1, registerVerify, resendOtp } = useAuth();
+  const { registerStep1, verifyOtp, resendOtp } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
@@ -48,7 +48,7 @@ export default function Register() {
     setError('');
     setLoading(true);
     try {
-      await registerVerify(otp);
+      await verifyOtp(otp, false);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid code. Please try again.');
