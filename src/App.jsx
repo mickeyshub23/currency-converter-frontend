@@ -7,6 +7,7 @@ import AdminRoute from './components/AdminRoute';
 import Support from './pages/Support';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import VerifyCode from './pages/VerifyCode';
 import AdminLogin from './pages/AdminLogin';
 import AdminLayout from './pages/AdminLayout';
 import Dashboard from './pages/Dashboard';
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/support" element={<Support />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify-code" element={<VerifyCode />} />
           <Route path="/admin/login" element={<AdminLogin />} />
 
           <Route

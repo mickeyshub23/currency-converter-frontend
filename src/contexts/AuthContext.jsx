@@ -1,14 +1,22 @@
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import api, { getToken, setToken, clearToken, setUser } from '../api';
+import api, {
+  getToken,
+  setToken,
+  clearToken,
+  setUser,
+  setRefreshToken,
+  getRefreshToken,
+  clearRefreshToken,
+} from '../api';
 
 const AuthContext = createContext(null);
 
-const TEMP_TOKEN_KEY = 'temp_token';
+const REFRESH_TOKEN_KEY = 'refresh_token';
 const EMAIL_KEY = 'auth_email';
 const USER_KEY = 'auth_user';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+  const [user, setUserState] = useState(() => {
     try {
       const stored = localStorage.getItem(USER_KEY);
       return stored ? JSON.parse(stored) : null;
@@ -23,56 +31,41 @@ export function AuthProvider({ children }) {
 
   const loginStep1 = useCallback(async (email, password) => {
     const { data } = await api.post('/api/auth/login', { email, password });
-    if (!data.tempToken) throw new Error('Unexpected server response');
-    localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
     localStorage.setItem(EMAIL_KEY, email);
-    return data.tempToken;
+    return data;
   }, []);
 
   const registerStep1 = useCallback(async (name, email, password) => {
     const { data } = await api.post('/api/auth/register', { name, email, password });
-    if (!data.tempToken) throw new Error('Unexpected server response');
-    localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
     localStorage.setItem(EMAIL_KEY, email);
-    return data.tempToken;
+    return data;
   }, []);
 
-  const adminLoginStep1 = useCallback(async (email, password) => {
-    const { data } = await api.post('/api/auth/login', { email, password });
-    if (!data.tempToken) throw new Error('Unexpected server response');
-    localStorage.setItem(TEMP_TOKEN_KEY, data.tempToken);
-    localStorage.setItem(EMAIL_KEY, email);
-    return data.tempToken;
-  }, []);
-
-  const verifyOtp = useCallback(async (otp) => {
-    const tempToken = localStorage.getItem(TEMP_TOKEN_KEY);
-    const email = localStorage.getItem(EMAIL_KEY);
-    if (!tempToken) throw new Error('Session expired. Please log in again.');
-    const { data } = await api.post('/api/auth/verify-code', { email, code: otp });
+  const verifyCode = useCallback(async (email, code) => {
+    const { data } = await api.post('/api/auth/verify-code', { email, code });
     const token = data.accessToken;
+    const refreshToken = data.refreshToken;
     if (!token) throw new Error('Unexpected server response');
-    localStorage.removeItem(TEMP_TOKEN_KEY);
     setToken(token);
     setAccessToken(token);
+    setRefreshToken(refreshToken);
+    setUserState(data.user || null);
     setUser(data.user || null);
     return data;
   }, []);
 
-  const resendOtp = useCallback(async () => {
-    const tempToken = localStorage.getItem(TEMP_TOKEN_KEY);
-    const email = localStorage.getItem(EMAIL_KEY);
-    if (!tempToken || !email) throw new Error('Session expired. Please log in again.');
+  const resendCode = useCallback(async (email) => {
     const { data } = await api.post('/api/auth/resend-code', { email });
     return data;
   }, []);
 
   const logout = useCallback(() => {
     clearToken();
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(TEMP_TOKEN_KEY);
+    localStorage.removeItem(EMAIL_KEY);
     setAccessToken(null);
-    setUser(null);
+    setUserState(null);
   }, []);
 
   const value = useMemo(() => ({
@@ -80,12 +73,11 @@ export function AuthProvider({ children }) {
     isAuthenticated,
     isAdmin,
     loginStep1,
-    adminLoginStep1,
     registerStep1,
-    verifyOtp,
-    resendOtp,
+    verifyCode,
+    resendCode,
     logout,
-  }), [user, isAuthenticated, isAdmin, loginStep1, adminLoginStep1, registerStep1, verifyOtp, resendOtp, logout]);
+  }), [user, isAuthenticated, isAdmin, loginStep1, registerStep1, verifyCode, resendCode, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

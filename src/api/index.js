@@ -9,6 +9,7 @@ const api = axios.create({
   withCredentials: false,
 });
 
+const REFRESH_TOKEN_KEY = 'refresh_token';
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'auth_user';
 
@@ -52,5 +53,14 @@ export const setUser = (user) => {
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
+export const setRefreshToken = (token) => {
+  if (token) localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  else localStorage.removeItem(REFRESH_TOKEN_KEY);
+};
+
+export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
+
+export const clearRefreshToken = () => localStorage.removeItem(REFRESH_TOKEN_KEY);
 
 export default api;
