@@ -44,7 +44,7 @@ export default function AdminLogin() {
     setError('');
     setLoading(true);
     try {
-      await verifyOtp(otp, true);
+      await verifyOtp(otp);
       navigate('/admin', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid code. Please try again.');

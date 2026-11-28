@@ -48,7 +48,7 @@ export default function Register() {
     setError('');
     setLoading(true);
     try {
-      await verifyOtp(otp, false);
+      await verifyOtp(otp);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid code. Please try again.');
