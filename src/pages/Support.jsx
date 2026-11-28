@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../api';
 
 export default function Support() {
-  const { user, logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -51,10 +52,9 @@ export default function Support() {
       <nav className="top-nav">
         <Link to="/">CEW Crypto</Link>
         <div className="nav-right">
-          {user ? (
+          {isAuthenticated ? (
             <>
-              <Link to="/dashboard" className="nav-link">Dashboard</Link>
-              <button className="btn-logout" onClick={logout}>Logout</button>
+              <button className="btn-logout" onClick={() => { logout(); navigate('/login', { replace: true }); }}>Logout</button>
             </>
           ) : (
             <>

@@ -1,17 +1,8 @@
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import api, {
-  getToken,
-  setToken,
-  clearToken,
-  setUser,
-  setRefreshToken,
-  getRefreshToken,
-  clearRefreshToken,
-} from '../api';
+import api from '../api';
 
 const AuthContext = createContext(null);
 
-const REFRESH_TOKEN_KEY = 'refresh_token';
 const EMAIL_KEY = 'auth_email';
 const USER_KEY = 'auth_user';
 
@@ -24,35 +15,39 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
-  const [accessToken, setAccessToken] = useState(getToken());
+  const [accessToken, setAccessToken] = useState(() => localStorage.getItem('auth_token') || '');
 
   const isAuthenticated = Boolean(accessToken);
-  const isAdmin = user?.role === 'admin' || user?.role === 'staff';
+
+  const applySession = useCallback((data) => {
+    const token = data.accessToken;
+    if (!token) throw new Error('Unexpected server response');
+    localStorage.setItem('auth_token', token);
+    setAccessToken(token);
+    if (data.refreshToken) localStorage.setItem('refresh_token', data.refreshToken);
+    if (data.user) {
+      setUserState(data.user);
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+    }
+    return data;
+  }, []);
 
   const loginStep1 = useCallback(async (email, password) => {
     const { data } = await api.post('/api/auth/login', { email, password });
     localStorage.setItem(EMAIL_KEY, email);
-    return data;
-  }, []);
+    return applySession(data);
+  }, [applySession]);
 
   const registerStep1 = useCallback(async (name, email, password) => {
     const { data } = await api.post('/api/auth/register', { name, email, password });
     localStorage.setItem(EMAIL_KEY, email);
-    return data;
-  }, []);
+    return applySession(data);
+  }, [applySession]);
 
   const verifyCode = useCallback(async (email, code) => {
     const { data } = await api.post('/api/auth/verify-code', { email, code });
-    const token = data.accessToken;
-    const refreshToken = data.refreshToken;
-    if (!token) throw new Error('Unexpected server response');
-    setToken(token);
-    setAccessToken(token);
-    setRefreshToken(refreshToken);
-    setUserState(data.user || null);
-    setUser(data.user || null);
-    return data;
-  }, []);
+    return applySession(data);
+  }, [applySession]);
 
   const resendCode = useCallback(async (email) => {
     const { data } = await api.post('/api/auth/resend-code', { email });
@@ -60,8 +55,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
-    clearToken();
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('refresh_token');
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(EMAIL_KEY);
     setAccessToken(null);
@@ -71,13 +66,12 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user,
     isAuthenticated,
-    isAdmin,
     loginStep1,
     registerStep1,
     verifyCode,
     resendCode,
     logout,
-  }), [user, isAuthenticated, isAdmin, loginStep1, registerStep1, verifyCode, resendCode, logout]);
+  }), [user, isAuthenticated, loginStep1, registerStep1, verifyCode, resendCode, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

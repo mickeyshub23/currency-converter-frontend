@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,12 +14,6 @@ export default function VerifyCode() {
 
   const email =
     location.state?.email || localStorage.getItem('auth_email') || '';
-
-  useEffect(() => {
-    if (!email) {
-      navigate('/', { replace: true });
-    }
-  }, [email, navigate]);
 
   const handleChange = (e) => {
     const val = e.target.value.replace(/\D/g, '').slice(0, 6);

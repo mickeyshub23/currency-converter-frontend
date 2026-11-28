@@ -29,10 +29,6 @@ React + Vite frontend for the CEW Crypto cryptocurrency platform.
 
 - `/support` — Contact form
 - `/login` — User authentication with email/password + OTP
-- `/admin/login` — Admin authentication with email/password + OTP
-- `/admin/dashboard` — Admin dashboard with stats (protected)
-- `/admin/users` — User management (protected)
-- `/admin/messages` — Message management (protected)
 
 ## Environment Variables
 
